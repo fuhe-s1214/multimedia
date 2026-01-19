@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>結果 | 相性診断AI（仮）</title>
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- result.html内だけで効く演出CSS（styles.cssは触らなくてOK） -->
+  <style>
+    /* 生成中の点滅 */
+    .ai-loading {
+      animation: aiBlink 1s ease-in-out infinite;
+    }
+    @keyframes aiBlink {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    /* タイプライター中：カーソル風（任意、かわいい） */
+    .ai-typing::after{
+      content: "▍";
+      display: inline-block;
+      margin-left: 2px;
+      opacity: 0.75;
+      animation: caretBlink .8s step-end infinite;
+    }
+    @keyframes caretBlink{
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="header">
+    <div class="container row">
+      <div>
+        <h1 class="title">診断結果</h1>
+        <p class="subtitle">最も相性の良いキャラを呼び出します</p>
+      </div>
+      <nav class="nav">
+        <a href="index.html">トップ</a>
+        <a href="diagnosis.html">もう一度</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <section class="summon">
+        <div class="portal" aria-hidden="true"></div>
+        <img class="avatar" id="avatar" alt="相性キャラクター">
+      </section>
+
+      <h2 class="h2">相性の良いキャラ</h2>
+      <p class="p">キャラ名：<strong id="charName">読み込み中...</strong></p>
+      <p class="p" id="charDesc"></p>
+
+      <h2 class="h2">AIコメント</h2>
+      <p class="p" id="aiComment">生成中...</p>
+      <p class="p small">※この診断はエンタメ目的です。</p>
+
+      <hr class="hr">
+
+      <details class="details">
+        <summary>デバッグ</summary>
+        <pre id="debug"></pre>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2 class="h2">あなたのスコア</h2>
+      <ul class="list">
+        <li>E（外向）: <span id="sE"></span></li>
+        <li>L（論理）: <span id="sL"></span></li>
+        <li>A（挑戦）: <span id="sA"></span></li>
+        <li>O（秩序）: <span id="sO"></span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <small>© 2026 相性診断AI</small>
+    </div>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("score");
+
+    let userScore = { E: 50, L: 50, A: 50, O: 50 };
+    try {
+      if (raw) userScore = JSON.parse(decodeURIComponent(raw));
+    } catch (e) { }
+
+    document.getElementById("sE").textContent = userScore.E;
+    document.getElementById("sL").textContent = userScore.L;
+    document.getElementById("sA").textContent = userScore.A;
+    document.getElementById("sO").textContent = userScore.O;
+
+    function dist2(a, b) {
+      const keys = ["E", "L", "A", "O"];
+      let sum = 0;
+      for (const k of keys) {
+        const d = (a[k] ?? 50) - (b[k] ?? 50);
+        sum += d * d;
+      }
+      return sum;
+    }
+
+    function pick(arr, seed) {
+      const i = Math.abs(seed) % arr.length;
+      return arr[i];
+    }
+
+    function topAxes(score) {
+      const arr = Object.entries(score).map(([k, v]) => ({ k, v }));
+      arr.sort((a, b) => b.v - a.v);
+      return arr;
+    }
+
+    function axisLabel(k) {
+      return ({ E: "外向", L: "論理", A: "挑戦", O: "秩序" })[k] || k;
+    }
+
+    function axisOneLiner(k, v) {
+      if (k === "E") return v >= 60 ? "人との関わりで力が出る" : v <= 40 ? "一人時間で回復する" : "状況で切り替えられる";
+      if (k === "L") return v >= 60 ? "筋道を立てて判断できる" : v <= 40 ? "直感や気持ちを大事にする" : "バランスよく見られる";
+      if (k === "A") return v >= 60 ? "まず挑戦して学べる" : v <= 40 ? "慎重に固めてから動ける" : "様子を見て最適化できる";
+      if (k === "O") return v >= 60 ? "計画性と安定感がある" : v <= 40 ? "自由度高く柔軟に動ける" : "必要な時だけ整えられる";
+      return "";
+    }
+
+    function characterTone(best) {
+      const name = best.name || "";
+      if (name.includes("情熱")) {
+        return {
+          openings: ["いいね、その勢い！", "今のあなた、かなりアツい。", "直感が冴えてる感じする。"],
+          closings: ["迷ったら小さく一歩！", "その熱量、出していこう。", "勢いは武器、いい方向に使おう！"],
+          tips: [
+            "今週は「即行動」を1回だけ増やしてみて。",
+            "思いついたらメモ→10分だけ着手、が相性良い。",
+            "熱が冷める前に“最初の1歩”を作ると強い。"
+          ]
+        };
+      }
+      if (name.includes("リーダー")) {
+        return {
+          openings: ["周りを動かせるタイプかも。", "自然と中心に立てる資質ある。", "場を前に進められる人。"],
+          closings: ["一緒に流れを作っていこう。", "あなたが舵を取れば進む。", "前に出る一歩が強みになる。"],
+          tips: [
+            "まず「目的」を一言で共有すると一気にまとまる。",
+            "役割分担を“軽く”提案すると回りやすい。",
+            "背負いすぎないで、頼るのもリーダー力。"
+          ]
+        };
+      }
+      if (name.includes("冷静沈着")) {
+        return {
+          openings: ["落ち着きが強みだね。", "状況整理が得意そう。", "ブレにくいのが武器。"],
+          closings: ["焦らずいこう、勝てる形で。", "整えたら自然に伸びる。", "あなたの安定感は頼られる。"],
+          tips: [
+            "迷ったら「選択肢を3つ」に絞ると速い。",
+            "結論→理由→次の一手、で言語化すると伝わる。",
+            "慎重さは強い。締切だけは先に決めよう。"
+          ]
+        };
+      }
+      if (name.includes("癒し")) {
+        return {
+          openings: ["安心感があるタイプ。", "人を和ませる力がある。", "雰囲気を整えるのが得意そう。"],
+          closings: ["無理しすぎず、ゆっくりで大丈夫。", "優しさはちゃんと強さ。", "そのままで価値があるよ。"],
+          tips: [
+            "疲れてる人に一言かけるだけで空気が変わる。",
+            "自分にも同じくらい優しくすると安定する。",
+            "断る時は“代案”を一つ添えると角が立ちにくい。"
+          ]
+        };
+      }
+      return {
+        openings: ["その発想、面白い。", "型にハマらないのが強み。", "新しい道を作れるタイプ。"],
+        closings: ["その尖り、良い方向に使おう。", "ズレは才能、磨けば武器。", "一歩ズラすと世界が変わる。"],
+        tips: [
+          "まず“普通案”を作ってから、1個だけズラすと刺さる。",
+          "やりたいことは短く試作→反応を見るのが早い。",
+          "周りに説明する時は「目的→違い→メリット」で伝えると強い。"
+        ]
+      };
+    }
+
+    function buildLocalAIComment(userScore, best) {
+      const axes = topAxes(userScore);
+      const top1 = axes[0], top2 = axes[1], low1 = axes[axes.length - 1];
+      const seed = (userScore.E * 3 + userScore.L * 5 + userScore.A * 7 + userScore.O * 11) | 0;
+
+      const tone = characterTone(best);
+      const open = pick(tone.openings, seed);
+      const tip = pick(tone.tips, seed + 1);
+      const close = pick(tone.closings, seed + 2);
+
+      const lineTop1 = `${axisLabel(top1.k)}が強め（${top1.v}）で、「${axisOneLiner(top1.k, top1.v)}」寄り。`;
+      const lineTop2 = `${axisLabel(top2.k)}も高め（${top2.v}）で、「${axisOneLiner(top2.k, top2.v)}」が出てる。`;
+      const lineLow = `${axisLabel(low1.k)}は控えめ（${low1.v}）だから、無理に逆をやろうとしなくてOK。`;
+
+      return [
+        `${open} 今回の相性は「${best.name}」。`,
+        lineTop1,
+        lineTop2,
+        lineLow,
+        `コツは「${tip}」を1回だけやってみること。`,
+        close
+      ].join(" ");
+    }
+
+    // 生成中演出（点が増える + 点滅）
+    function startLoading(aiEl) {
+      aiEl.classList.add("ai-loading");
+      let dots = 0;
+      aiEl.textContent = "AI文章生成中";
+      const interval = setInterval(() => {
+        dots = (dots + 1) % 4; // 0..3
+        aiEl.textContent = "AI文章生成中" + ".".repeat(dots);
+      }, 350);
+
+      return () => {
+        clearInterval(interval);
+        aiEl.classList.remove("ai-loading");
+      };
+    }
+
+    // タイプライター表示
+    function typeWriter(aiEl, text, speedMs = 18) {
+      return new Promise((resolve) => {
+        aiEl.classList.add("ai-typing");
+        aiEl.textContent = "";
+        let i = 0;
+
+        const timer = setInterval(() => {
+          aiEl.textContent += text[i];
+          i++;
+
+          if (i >= text.length) {
+            clearInterval(timer);
+            aiEl.classList.remove("ai-typing");
+            resolve();
+          }
+        }, speedMs);
+      });
+    }
+
+    async function main() {
+      const charNameEl = document.getElementById("charName");
+      const charDescEl = document.getElementById("charDesc");
+      const aiEl = document.getElementById("aiComment");
+      const avatarEl = document.getElementById("avatar");
+      const debugEl = document.getElementById("debug");
+
+      try {
+        const res = await fetch("characters.json");
+        if (!res.ok) throw new Error("characters.json が読み込めません: " + res.status);
+        const data = await res.json();
+
+        const characters = data.characters || [];
+        if (characters.length !== 5) {
+          throw new Error("characters は5人にしてください（今: " + characters.length + "）");
+        }
+
+        // 最適キャラ決定
+        let best = characters[0];
+        let bestD = dist2(userScore, best.target);
+
+        for (let i = 1; i < characters.length; i++) {
+          const d = dist2(userScore, characters[i].target);
+          if (d < bestD) {
+            bestD = d;
+            best = characters[i];
+          }
+        }
+
+        // ポータル色変更
+        const portalColorMap = {
+          red: "rgba(255, 99, 99, 0.90)",
+          yellow: "rgba(255, 230, 120, 0.95)",
+          blue: "rgba(120, 190, 255, 0.92)",
+          pink: "rgba(255, 170, 220, 0.92)",
+          green: "rgba(150, 255, 170, 0.92)"
+        };
+        document.documentElement.style.setProperty(
+          "--portalColor",
+          portalColorMap[best.accent] || "rgba(191,217,255,0.9)"
+        );
+
+        // 表示
+        charNameEl.textContent = best.name;
+        charDescEl.textContent = best.desc || "";
+
+        // アバター召喚
+        avatarEl.classList.remove("summon");
+        avatarEl.src = best.avatar || "";
+        avatarEl.alt = best.name;
+        avatarEl.onload = () => requestAnimationFrame(() => avatarEl.classList.add("summon"));
+        avatarEl.onerror = () => {
+          avatarEl.removeAttribute("src");
+          avatarEl.alt = best.name + "（画像準備中）";
+          avatarEl.classList.add("summon");
+        };
+
+        // ====== AI演出：3秒ローディング → タイプライター表示 ======
+        const stopLoading = startLoading(aiEl);
+
+        // 3秒待つ（ここでAIが考えている演出）
+        await new Promise(r => setTimeout(r, 3000));
+        stopLoading();
+
+        // 文章生成（ローカル）
+        const finalText = buildLocalAIComment(userScore, best);
+
+        // タイプライター表示
+        await typeWriter(aiEl, finalText, 20);
+        // ===========================================================
+
+        debugEl.textContent = JSON.stringify({ userScore, best, bestD }, null, 2);
+
+      } catch (err) {
+        charNameEl.textContent = "エラー";
+        charDescEl.textContent = err.message;
+        document.getElementById("aiComment").textContent = "";
+      }
+    }
+
+    main();
+  </script>
+</body>
+
+</html>

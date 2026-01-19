@@ -1,0 +1,46 @@
+{
+  "axes": ["E", "L", "A", "O"],
+ "characters": [
+  {
+    "id": "c1",
+    "name": "情熱タイプ",
+    "avatar": "assets/avatars/c1.png",
+    "accent": "red",
+    "target": { "E": 75, "L": 40, "A": 80, "O": 45 },
+    "desc": "熱量と勢いで突き進むタイプ。迷ったらまず一歩。"
+  },
+  {
+    "id": "c2",
+    "name": "リーダータイプ",
+    "avatar": "assets/avatars/c2.png",
+    "accent": "yellow",
+    "target": { "E": 85, "L": 60, "A": 70, "O": 60 },
+    "desc": "周りを巻き込みながら前に進めるタイプ。場を動かすのが得意。"
+  },
+  {
+    "id": "c3",
+    "name": "冷静沈着タイプ",
+    "avatar": "assets/avatars/c3.png",
+    "accent": "blue",
+    "target": { "E": 35, "L": 85, "A": 50, "O": 75 },
+    "desc": "落ち着いて整理し、最適解を選ぶタイプ。ブレにくい強さ。"
+  },
+  {
+    "id": "c4",
+    "name": "癒し系タイプ",
+    "avatar": "assets/avatars/c4.png",
+    "accent": "pink",
+    "target": { "E": 65, "L": 30, "A": 40, "O": 60 },
+    "desc": "共感と優しさで空気を整えるタイプ。安心感を作れる。"
+  },
+  {
+    "id": "c5",
+    "name": "ふしぎ系タイプ",
+    "avatar": "assets/avatars/c5.png",
+    "accent": "green",
+    "target": { "E": 55, "L": 55, "A": 80, "O": 25 },
+    "desc": "常識にとらわれず突き抜けるタイプ。発想と挑戦が武器。"
+  }
+]
+
+}

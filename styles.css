@@ -1,0 +1,312 @@
+:root{
+  /* ベース（方針：淡いブルー / 白 or ライトグレー / パステル） */
+  --main: #BFD9FF;
+  --sub:  #FFFFFF;
+  --sub2: #F3F5F7;
+  --text: #1A1A1A;
+
+  /* 角丸・影 */
+  --r-lg: 18px;
+  --r-md: 14px;
+  --shadow: 0 10px 30px rgba(0,0,0,0.08);
+  --border: 1px solid rgba(0,0,0,0.10);
+}
+
+*{ box-sizing:border-box; }
+html, body{ height:100%; }
+body{
+  margin:0;
+  font-family:"Noto Sans JP", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color:var(--text);
+  background: linear-gradient(180deg, var(--sub2), var(--sub));
+}
+
+a{ color: inherit; }
+.container{
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.header{
+  background: rgba(191,217,255,0.35);
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.title{
+  margin: 0;
+  font-size: 1.35rem;
+}
+.subtitle{
+  margin: 6px 0 0;
+  opacity: 0.8;
+  font-size: 0.95rem;
+}
+
+.footer{
+  padding: 18px 0;
+  opacity: 0.8;
+}
+
+.row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.gap{ gap: 10px; }
+
+.nav a{
+  margin-left: 10px;
+  text-decoration: none;
+  opacity: 0.9;
+}
+.nav a:hover{ opacity: 1; text-decoration: underline; }
+
+.card{
+  background: var(--sub);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.h2{
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.p{
+  margin: 8px 0;
+  line-height: 1.7;
+}
+.small{ font-size: 0.9rem; opacity: 0.85; }
+.hr{
+  border: none;
+  border-top: 1px solid rgba(0,0,0,0.08);
+  margin: 14px 0;
+}
+.details summary{
+  cursor: pointer;
+  font-weight: 700;
+}
+.details pre{
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(0,0,0,0.04);
+  padding: 10px;
+  border-radius: 12px;
+}
+
+/* Buttons */
+.btn{
+  display:inline-block;
+  width: 100%;
+  text-align:center;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: none;
+  background: var(--main);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+}
+.btn:disabled{ opacity: 0.5; cursor:not-allowed; }
+.btn.secondary{
+  background: rgba(0,0,0,0.06);
+}
+
+/* Diagnosis scene: silhouette + bubble */
+.scene{
+  display:flex;
+  gap:12px;
+  align-items:flex-end;
+  margin: 6px 0 14px;
+}
+.silhouette{
+  width:96px;
+  height:140px;
+  object-fit: contain;
+  opacity: 0.86;
+  filter: drop-shadow(0 10px 24px rgba(0,0,0,0.18));
+}
+.no-silhouette .scene{ align-items: stretch; }
+
+.bubble{
+  position:relative;
+  flex:1;
+  background: var(--sub);
+  border: 2px solid rgba(0,0,0,0.08);
+  border-radius: var(--r-lg);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  transform-origin: left bottom;
+  animation: bubbleIn .18s ease-out;
+}
+.bubble::before{
+  content:"";
+  position:absolute;
+  left:-10px;
+  bottom:18px;
+  width:0;height:0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-right: 12px solid var(--sub);
+  filter: drop-shadow(-1px 0 0 rgba(0,0,0,0.08));
+}
+.bubble__header{ margin-bottom: 6px; }
+.badge{
+  display:inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(191,217,255,0.35);
+  font-weight:700;
+}
+.bubble__text{
+  margin:0;
+  line-height:1.6;
+  font-size: 1.05rem;
+}
+@keyframes bubbleIn{
+  from{ transform: scale(0.98) translateY(4px); opacity:0.6; }
+  to{ transform: scale(1) translateY(0); opacity:1; }
+}
+
+/* Choice buttons */
+.choices{
+  margin-top: 10px;
+}
+.choiceBtn{
+  width:100%;
+  padding: 12px 14px;
+  margin: 8px 0;
+  border-radius: var(--r-md);
+  border: var(--border);
+  background: var(--sub);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+.choiceBtn.selected{
+  outline: 3px solid rgba(191,217,255,0.65);
+}
+
+/* Likert (MBTI風 5段階) */
+.likert{
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.likert__btn{
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: var(--border);
+  background: var(--sub);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+  cursor: pointer;
+  font-weight: 700;
+  transition: transform .06s ease, box-shadow .12s ease, outline-color .12s ease, background .12s ease;
+}
+
+.likert__btn:hover{
+  transform: translateY(-1px);
+}
+
+.likert__btn:active{
+  transform: translateY(0);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+}
+
+/* 選択状態（MBTIっぽい強調） */
+.likert__btn[data-active="1"],
+.likert__btn[aria-pressed="true"]{
+  outline: 3px solid rgba(191,217,255,0.65);
+  background: rgba(191,217,255,0.18);
+}
+
+/* 2段レイアウト：PCだけ横並びで“MBTIっぽさ”UP */
+@media (min-width: 620px){
+  .likert{
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .likert__btn{
+    padding: 14px 10px;
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+}
+
+/* 前へ/次へボタン（既存btnを使ってないので最低限の見た目） */
+#prevBtn, #nextBtn{
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+}
+
+#prevBtn{
+  background: rgba(0,0,0,0.06);
+}
+
+#nextBtn{
+  background: var(--main);
+}
+
+#nextBtn:disabled{
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* Summon animation (result) */
+.summon{
+  display:grid;
+  place-items:center;
+  padding: 18px 0 8px;
+}
+.portal{
+  width: 180px;
+  height: 24px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(191,217,255,0.9), rgba(191,217,255,0.0) 70%);
+  animation: portalPulse 1.2s ease-in-out infinite;
+}
+@keyframes portalPulse{
+  0%,100%{ transform: scaleX(0.95); opacity:0.7; }
+  50%{ transform: scaleX(1.05); opacity:1; }
+}
+.avatar{
+  width: 150px;
+  height: 150px;
+  margin-top: -110px;
+  object-fit: contain;
+  opacity: 0;
+  transform: translateY(24px) scale(0.92);
+  filter: blur(2px);
+}
+.avatar.summon{
+  animation: summonIn .55s cubic-bezier(.2,.9,.2,1) forwards;
+}
+@keyframes summonIn{
+  0%{ opacity:0; transform: translateY(24px) scale(0.92); filter: blur(2px); }
+  60%{ opacity:1; transform: translateY(-6px) scale(1.02); filter: blur(0); }
+  100%{ opacity:1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* Lists */
+.list{
+  margin: 0;
+  padding-left: 18px;
+}
+
+:root{
+  --portalColor: rgba(191,217,255,0.9);
+}
+
+.portal{
+  background: radial-gradient(circle, var(--portalColor), rgba(191,217,255,0.0) 70%);
+}

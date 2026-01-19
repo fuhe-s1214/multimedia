@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>診断 | 相性診断AI（仮）</title>
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <header class="header">
+    <div class="container row">
+      <div>
+        <h1 class="title">相性診断</h1>
+        <p class="subtitle">直感で選んでOK（1画面1問）</p>
+      </div>
+      <nav class="nav">
+        <a href="index.html">トップ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <!-- 影シルエット + 吹き出し -->
+      <section class="scene">
+        <img class="silhouette" src="assets/ui/silhouette.png" alt="" aria-hidden="true">
+        <div class="bubble" role="group" aria-label="質問">
+          <div class="bubble__header">
+            <span class="badge">Q<span id="current">1</span>/<span id="total">8</span></span>
+          </div>
+          <p class="bubble__text" id="qText">読み込み中...</p>
+        </div>
+      </section>
+
+      <!-- 5段階ボタン -->
+      <div class="likert" id="likert"></div>
+
+      <div class="row" style="gap:10px; margin-top:12px;">
+        <button id="prevBtn" type="button">前へ</button>
+        <button id="nextBtn" type="button" disabled>次へ</button>
+      </div>
+
+      <p class="p small" id="hint" style="margin-top:10px;"></p>
+
+      <details class="details" style="margin-top:12px;">
+        <summary>デバッグ</summary>
+        <pre id="debug"></pre>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <small>© 2026 相性診断AI</small>
+    </div>
+  </footer>
+
+  <script>
+    // 5段階（MBTI診断っぽい同意/不同意）
+    // w = 係数：同意ほど+、不同意ほど-
+    const SCALE = [
+      { key: "sa", label: "そう思う", w: 1.0 },
+      { key: "a",  label: "どちらかといえばそう思う", w: 0.5 },
+      { key: "n",  label: "どちらでもない", w: 0.0 },
+      { key: "d",  label: "どちらかといえばそう思わない", w: -0.5 },
+      { key: "sd", label: "そう思わない", w: -1.0 }
+    ];
+
+    const AXES = ["E", "L", "A", "O"];
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function applyDelta(score, delta, w) {
+      for (const k of AXES) {
+        const base = score[k] ?? 50;
+        const d = (delta && delta[k]) ? delta[k] : 0;
+        score[k] = clamp(base + d * w, 0, 100);
+      }
+    }
+
+    function computeScore(questions, answers) {
+      // 初期50、回答があるものだけ反映
+      const score = { E: 50, L: 50, A: 50, O: 50 };
+      for (let i = 0; i < questions.length; i++) {
+        const ansKey = answers[i];
+        if (!ansKey) continue;
+        const s = SCALE.find(x => x.key === ansKey);
+        if (!s) continue;
+        applyDelta(score, questions[i].delta, s.w);
+      }
+      // 小数になり得るので最後に四捨五入
+      for (const k of AXES) score[k] = Math.round(score[k]);
+      return score;
+    }
+
+    async function main() {
+      const qTextEl = document.getElementById("qText");
+      const currentEl = document.getElementById("current");
+      const totalEl = document.getElementById("total");
+      const likertEl = document.getElementById("likert");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const hintEl = document.getElementById("hint");
+      const debugEl = document.getElementById("debug");
+
+      // questions.json 読み込み
+      const res = await fetch("questions.json");
+      if (!res.ok) throw new Error("questions.json が読み込めません: " + res.status);
+      const data = await res.json();
+      const questions = data.questions || [];
+      if (!questions.length) throw new Error("questions が空です");
+
+      totalEl.textContent = String(questions.length);
+
+      // 回答状態（各問の選択肢keyを保存）
+      const answers = Array(questions.length).fill(null);
+
+      let idx = 0;
+
+      function render() {
+        const q = questions[idx];
+        currentEl.textContent = String(idx + 1);
+        qTextEl.textContent = q.text;
+
+        // likertボタン生成
+        likertEl.innerHTML = "";
+        for (const s of SCALE) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "likert__btn";
+          btn.textContent = s.label;
+
+          // 選択状態の見た目（CSSは後でOK）
+          if (answers[idx] === s.key) {
+            btn.setAttribute("aria-pressed", "true");
+            btn.dataset.active = "1";
+          } else {
+            btn.setAttribute("aria-pressed", "false");
+            btn.dataset.active = "0";
+          }
+
+          btn.onclick = () => {
+            answers[idx] = s.key;
+            nextBtn.disabled = false;
+            render(); // 選択状態反映
+          };
+
+          likertEl.appendChild(btn);
+        }
+
+        prevBtn.disabled = (idx === 0);
+        nextBtn.textContent = (idx === questions.length - 1) ? "結果へ" : "次へ";
+        nextBtn.disabled = !answers[idx];
+
+       ;
+
+        // デバッグ：現時点のスコア
+        const score = computeScore(questions, answers);
+        debugEl.textContent = JSON.stringify({ idx, answers, score, q }, null, 2);
+      }
+
+      prevBtn.onclick = () => {
+        if (idx > 0) idx--;
+        render();
+      };
+
+      nextBtn.onclick = () => {
+        if (!answers[idx]) return;
+
+        if (idx < questions.length - 1) {
+          idx++;
+          render();
+        } else {
+          // 結果へ（スコアをクエリに乗せる）
+          const score = computeScore(questions, answers);
+          const encoded = encodeURIComponent(JSON.stringify(score));
+          location.href = `result.html?score=${encoded}`;
+        }
+      };
+
+      render();
+    }
+
+    // file:// 直開きだと fetch が失敗しやすいので Live Server 推奨
+    main().catch(err => {
+      document.getElementById("qText").textContent = "エラー: " + err.message;
+      console.error(err);
+    });
+  </script>
+</body>
+</html>
